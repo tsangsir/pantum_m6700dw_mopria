@@ -1,7 +1,7 @@
 # Pantum M6700DW 經 CUPS 列印：調查紀錄
 
-日期：2026-12-18
-環境：FreeBSD 15.2（dell-fbsd）、CUPS 2.4.20、printer 192.168.1.201（IPP `ipp://192.168.1.201:631/ipp/print`）
+日期：2026-12-18（2026-12-31 更新：Debian 安裝成功、雙面長短邊對調）
+環境：FreeBSD 15.2（dell-fbsd）、CUPS 2.4.20；2026-12-31 另於 Debian 成功安裝列印。printer 192.168.1.201（IPP `ipp://192.168.1.201:631/ipp/print`）
 結果：**成功**。Queue `pantum` 經 custom backend `pantumipp` 正常列印（autotray，A4，灰階，約 13 秒一頁）。手動入紙經 IPP 無法選用（見下）。
 
 ## 問題
@@ -37,11 +37,14 @@
 | 影印用手動匣 | ✅ 正常，證明手動硬件冇壞 |
 | 手動匣有紙時經 IPP 印 | ❌ 彈 `AutoInp.Tray Paper unmatched`，㩒 OK 都唔印，要拎走手動嗰張先印到 |
 | 只有手動有紙、autotray 空 | ❌ 同樣彈 Paper unmatched，OK 唔印 |
+| Debian 用同一套 script 安裝 | ✅ 成功列印（2026-12-31） |
+| 雙面揀 Flip on Long Edge | ❌ 印出嚟係 Flip on Short Edge，長短邊對調（2026-12-31，Debian） |
 
-## 中途發現嘅兩個坑
+## 中途發現嘅三個坑
 
 1. **Backend 送錯檔案（自己 bug）。** CUPS 俾 backend 嘅 argv[6] 係原本 spool file（例如 PDF），filter 生成嘅 raster 經 stdin 入。初版 backend 優先讀 argv[6]，結果送咗 PDF 本身去 printer。部機原來識自己 render PDF，所以照印到，但永遠用 autotray、唔理 InputSlot，搞到手動入紙調查行咗冤枉路。修正：優先讀 stdin，冇先用 spool file。
 2. **Autotray 長度導紙鬆咗。** 導紙滑咗去 Letter 位，部機以為 autotray 裝 Letter 紙，job 要 A4 就彈 `AutoInp.Tray Paper unmatched`（IPP `media-default` 報 Letter 都係同一原因）。調返 A4 位之後消失。呢個訊息再出現，先查導紙。
+3. **雙面長短邊對調（2026-12-31，Debian）。** 揀 Flip on Long Edge，印出嚟係 Flip on Short Edge。CUPS 嗰邊對應係標準嘅（`DuplexNoTumble` = long edge、`DuplexTumble` = short edge，raster header `Tumble=0/1` 亦同），backend 原本照標準送 `sides=two-sided-long-edge`，所以係 firmware 將 long／short 解反咗。修正：backend 送 IPP `sides` 之前將 long／short 對調嚟補償；raster 本身已經按用戶選擇 render，唔使改。**呢個修正未經實機驗證**（FreeBSD 機當日熄咗），下次開機要印雙面測試頁確認；如果對調後仍然唔啱，下一步係 patch raster header 嘅 `Tumble` 欄位。
 
 ## 最後解決方法
 
@@ -59,7 +62,7 @@
 
 - FreeBSD 印嘢用 `/usr/local/bin/lp -d pantum 檔案`。`/usr/bin/lp` 係 base system lpr，唔識 CUPS queue。
 - **手動入紙經 IPP 用唔到**，係 firmware 限制，唔係設定問題。手動匣有紙會 block 住 IPP job，印之前拎走。手動入紙只可以用喺影印或 Pantum 自己 driver。
-- 雙面、份數、紙張大細（A4/A5/A6/Letter/Legal/信封）經 backend 處理。
+- 雙面、份數、紙張大細（A4/A5/A6/Letter/Legal/信封）經 backend 處理。雙面長短邊經 backend 對調補償 firmware 嘅反轉，待實機驗證（見上）。
 - Printer 轉 IP 嘅話，改 queue URI：`lpadmin -p pantum -v pantumipp://新IP/ipp/print`。
 - 未搞：掃描（eSCL／SANE）、set 做系統預設 printer（`lpadmin -d pantum`）。
 
@@ -67,4 +70,5 @@
 
 - `pantumipp-backend.sh` — custom backend 原稿（FreeBSD／Linux 通用，自動搵 ipptool）
 - `setup-pantum.sh` — 一鍵安裝 script（root，FreeBSD／Linux）
-- `RECORD.md` — 本紀錄
+- `RECORD-zht.md` — 本紀錄（中文）
+- `RECORD-en.md` — 本紀錄（英文譯本，內容結構一致）

@@ -102,6 +102,17 @@ if [ -z "$sides" ]; then
     esac
 fi
 
+# Firmware swaps long/short edge (verified on Debian 2026-12-31:
+# Flip on Long Edge came out short-edge). The CUPS mapping above is
+# standard (DuplexNoTumble = long edge, Tumble = short edge), so
+# reverse the IPP sides value sent to the printer to compensate.
+# The raster itself is already rendered for the user's choice, so
+# only the printer instruction is flipped. Needs re-test on hardware.
+case "$sides" in
+    two-sided-long-edge)  sides=two-sided-short-edge ;;
+    two-sided-short-edge) sides=two-sided-long-edge ;;
+esac
+
 if [ -z "$mediasource" ]; then
     case "$inputslot" in
         Manual) mediasource=manual ;;
