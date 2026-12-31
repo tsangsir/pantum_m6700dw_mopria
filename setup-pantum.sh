@@ -7,7 +7,7 @@
 # media-col collection, which breaks CUPS driverless PPD generation
 # and the stock ipp backend. This installs a small custom backend
 # (pantumipp, must sit next to this script) that submits PWG raster
-# with plain keyword attributes only. See RECORD.md for the full
+# with plain keyword attributes only. See RECORD-zht.md / RECORD-en.md for the full
 # investigation.
 #
 # Usage (as root):
